@@ -35,7 +35,7 @@ class GoldDustPainter extends CustomPainter {
       oldDelegate.progress != progress;
 }
 
-/// Golden-bordered emblem with designer dress silhouette and needle-and-thread motif.
+/// Golden-bordered emblem featuring the official NSC logo.
 class NscBrandEmblem extends StatelessWidget {
   final double size;
   const NscBrandEmblem({super.key, this.size = 86});
@@ -48,40 +48,25 @@ class NscBrandEmblem extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: AppTheme.luxuryGradient,
-        border: Border.all(color: AppTheme.lightGold, width: 2.4),
+        border: Border.all(color: AppTheme.lightGold, width: 2.6),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.antiqueGold.withOpacity(0.45),
-            blurRadius: 20,
+            color: AppTheme.antiqueGold.withOpacity(0.5),
+            blurRadius: 22,
             spreadRadius: 2,
           ),
         ],
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(
+      child: ClipOval(
+        child: Image.asset(
+          'assets/images/nsc_logo.png',
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Icon(
             Icons.checkroom_rounded,
             size: size * 0.48,
             color: AppTheme.lightGold,
           ),
-          Positioned(
-            bottom: size * 0.14,
-            right: size * 0.18,
-            child: Container(
-              padding: const EdgeInsets.all(3),
-              decoration: const BoxDecoration(
-                color: AppTheme.deepRose,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.auto_awesome,
-                size: size * 0.16,
-                color: AppTheme.lightGold,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

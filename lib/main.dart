@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
-import 'features/welcome/welcome_screen.dart';
+import 'features/welcome/splash_screen.dart';
 import 'services/app_data_service.dart';
 
 void main() async {
@@ -39,7 +39,7 @@ class NewSmartCreationsApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: const WelcomeScreen(),
+      home: const SplashScreen(),
     );
   }
 }

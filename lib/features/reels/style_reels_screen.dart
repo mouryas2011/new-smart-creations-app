@@ -1,44 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:video_player/video_player.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
+import '../../models/design_model.dart';
 import '../../services/app_data_service.dart';
 import '../calculator/price_calculator_screen.dart';
 import '../design_detail/dress_3d_viewer.dart';
 import '../order/custom_order_screen.dart';
 
-/// Vertical swipeable Style Lookbook Reels feed with floating action buttons:
-/// "Book This Design", "Check Price", and "Save to Wishlist".
-class StyleReelsScreen extends StatefulWidget {
+/// Vertical swipeable Style Lookbook Reels feed playing bundled lookbook MP4
+/// videos with floating "Book This Design", "Check Price", and "Save to Wishlist".
+class StyleReelsScreen extends StatelessWidget {
   const StyleReelsScreen({super.key});
-
-  @override
-  State<StyleReelsScreen> createState() => _StyleReelsScreenState();
-}
-
-class _StyleReelsScreenState extends State<StyleReelsScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulseController;
-
-  @override
-  void initState() {
-    super.initState();
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 3),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _pulseController.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<AppDataService>();
-    final lang = store.lang;
     final reels = store.designs;
 
     return Scaffold(
@@ -46,87 +24,126 @@ class _StyleReelsScreenState extends State<StyleReelsScreen>
       body: PageView.builder(
         scrollDirection: Axis.vertical,
         itemCount: reels.length,
-        itemBuilder: (context, index) {
-          final design = reels[index];
-          final isSaved = store.wishlistIds.contains(design.id);
+        itemBuilder: (context, index) => _ReelPageItem(design: reels[index]),
+      ),
+    );
+  }
+}
 
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              // Animated lookbook backdrop
-              AnimatedBuilder(
-                animation: _pulseController,
-                builder: (_, __) {
-                  return Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          design.accentColor,
-                          Color.lerp(
-                            design.accentColor,
-                            AppTheme.velvetBlack,
-                            0.55 + _pulseController.value * 0.2,
-                          )!,
-                          AppTheme.velvetBlack,
-                        ],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
-                    ),
-                  );
-                },
+class _ReelPageItem extends StatefulWidget {
+  final DesignModel design;
+  const _ReelPageItem({required this.design});
+
+  @override
+  State<_ReelPageItem> createState() => _ReelPageItemState();
+}
+
+class _ReelPageItemState extends State<_ReelPageItem> {
+  VideoPlayerController? _videoController;
+  bool _initialized = false;
+  bool _paused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final videoPath = widget.design.videoUrl;
+    if (videoPath != null && videoPath.startsWith('assets/')) {
+      _videoController = VideoPlayerController.asset(videoPath)
+        ..setLooping(true)
+        ..setVolume(0)
+        ..initialize().then((_) {
+          if (!mounted) return;
+          setState(() => _initialized = true);
+          _videoController?.play();
+        });
+    }
+  }
+
+  @override
+  void dispose() {
+    _videoController?.dispose();
+    super.dispose();
+  }
+
+  void _togglePlay() {
+    final ctrl = _videoController;
+    if (ctrl == null || !_initialized) return;
+    setState(() {
+      if (ctrl.value.isPlaying) {
+        ctrl.pause();
+        _paused = true;
+      } else {
+        ctrl.play();
+        _paused = false;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<AppDataService>();
+    final lang = store.lang;
+    final design = widget.design;
+    final isSaved = store.wishlistIds.contains(design.id);
+
+    return GestureDetector(
+      onTap: _togglePlay,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Video or Photo backdrop
+          if (_initialized && _videoController != null)
+            FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                width: _videoController!.value.size.width,
+                height: _videoController!.value.size.height,
+                child: VideoPlayer(_videoController!),
               ),
-              // Center stitching-reveal visual
-              Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(28),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white.withOpacity(0.08),
-                        border: Border.all(
-                          color: AppTheme.lightGold.withOpacity(0.75),
-                          width: 2,
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.checkroom_rounded,
-                        size: 96,
-                        color: AppTheme.lightGold,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black45,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppTheme.lightGold.withOpacity(0.4)),
-                      ),
-                      child: Text(
-                        '${design.code} • ${design.category} Lookbook Reel',
-                        style: const TextStyle(
-                          color: AppTheme.lightGold,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+            )
+          else if (design.images.isNotEmpty &&
+              design.images.first.startsWith('assets/'))
+            Image.asset(design.images.first, fit: BoxFit.cover)
+          else
+            Container(color: design.accentColor),
+
+          // Dark gradient overlay for text readability
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Colors.black.withOpacity(0.45),
+                  Colors.transparent,
+                  Colors.black.withOpacity(0.78),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
               ),
-              // Top header
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            ),
+          ),
+
+          if (_paused)
+            const Center(
+              child: CircleAvatar(
+                radius: 34,
+                backgroundColor: Colors.black54,
+                child: Icon(Icons.play_arrow_rounded,
+                    color: AppTheme.lightGold, size: 42),
+              ),
+            ),
+
+          // Top header
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
                     children: [
+                      const Icon(Icons.videocam_rounded,
+                          color: AppTheme.lightGold, size: 20),
+                      const SizedBox(width: 8),
                       Text(
                         AppStrings.get('styleReelsPreview', lang),
                         style: const TextStyle(
@@ -135,104 +152,120 @@ class _StyleReelsScreenState extends State<StyleReelsScreen>
                           fontSize: 17,
                         ),
                       ),
-                      const Text(
-                        'Swipe ↑',
-                        style: TextStyle(color: AppTheme.lightGold, fontSize: 12.5),
-                      ),
                     ],
                   ),
-                ),
-              ),
-              // Right floating action column
-              Positioned(
-                right: 14,
-                bottom: 100,
-                child: Column(
-                  children: [
-                    _ReelActionBtn(
-                      icon: isSaved ? Icons.favorite : Icons.favorite_border,
-                      label: isSaved ? 'Saved' : 'Wishlist',
-                      active: isSaved,
-                      onTap: () => store.toggleWishlist(design.id),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.black45,
+                      borderRadius: BorderRadius.circular(14),
+                      border:
+                          Border.all(color: AppTheme.lightGold.withOpacity(0.5)),
                     ),
-                    const SizedBox(height: 16),
-                    _ReelActionBtn(
-                      icon: Icons.calculate_rounded,
-                      label: 'Price',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                PriceCalculatorScreen(initialDesign: design),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    _ReelActionBtn(
-                      icon: Icons.view_in_ar_rounded,
-                      label: '3D View',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => Dress3DViewerScreen(design: design),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              // Bottom info + Book This Design CTA
-              Positioned(
-                left: 16,
-                right: 84,
-                bottom: 24,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      design.localizedTitle(lang),
+                    child: Text(
+                      '${design.code} • Swipe ↑',
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
+                        color: AppTheme.lightGold,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      design.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white70, fontSize: 13),
-                    ),
-                    const SizedBox(height: 12),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.antiqueGold,
-                      ),
-                      icon: const Icon(Icons.design_services_rounded, size: 18),
-                      label: Text(
-                        '${AppStrings.get('bookThisDesign', lang)} • ₹${design.baseStitchingPrice}',
-                      ),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                CustomOrderScreen(preselectedDesign: design),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          );
-        },
+            ),
+          ),
+
+          // Right floating action column
+          Positioned(
+            right: 14,
+            bottom: 100,
+            child: Column(
+              children: [
+                _ReelActionBtn(
+                  icon: isSaved ? Icons.favorite : Icons.favorite_border,
+                  label: isSaved ? 'Saved' : 'Wishlist',
+                  active: isSaved,
+                  onTap: () => store.toggleWishlist(design.id),
+                ),
+                const SizedBox(height: 16),
+                _ReelActionBtn(
+                  icon: Icons.calculate_rounded,
+                  label: 'Price',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            PriceCalculatorScreen(initialDesign: design),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 16),
+                _ReelActionBtn(
+                  icon: Icons.view_in_ar_rounded,
+                  label: '3D View',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => Dress3DViewerScreen(design: design),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          // Bottom info + Book This Design CTA
+          Positioned(
+            left: 16,
+            right: 84,
+            bottom: 24,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  design.localizedTitle(lang),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  design.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+                const SizedBox(height: 12),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.antiqueGold,
+                  ),
+                  icon: const Icon(Icons.design_services_rounded, size: 18),
+                  label: Text(
+                    '${AppStrings.get('bookThisDesign', lang)} • ₹${design.baseStitchingPrice}',
+                  ),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            CustomOrderScreen(preselectedDesign: design),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

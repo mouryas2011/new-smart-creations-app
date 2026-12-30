@@ -35,6 +35,11 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
+      - name: Generate App Launcher Icon & Native Splash
+        run: |
+          dart run flutter_launcher_icons
+          dart run flutter_native_splash:create
+
       - name: Run Static Analysis
         run: flutter analyze --no-fatal-infos
 

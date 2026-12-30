@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/design_model.dart';
 
-/// Renders a bespoke luxury fashion card visual with dress silhouette,
-/// gold embroidery border, and design code badge.
+/// Renders high-resolution studio dress photography with a luxury gradient
+/// fallback, design code badge, and trending indicator.
 class DesignArtwork extends StatelessWidget {
   final DesignModel design;
   final double height;
@@ -16,22 +16,11 @@ class DesignArtwork extends StatelessWidget {
     this.showCodeBadge = true,
   });
 
-  IconData _iconForCategory(String category) {
-    switch (category) {
-      case 'Blouse':
-        return Icons.dry_cleaning_rounded;
-      case 'Gown':
-      case 'Traditional Wear':
-        return Icons.woman_2_rounded;
-      case 'Western Dresses':
-        return Icons.checkroom_rounded;
-      default:
-        return Icons.checkroom_outlined;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
+    final assetPath = design.images.isNotEmpty ? design.images.first : '';
+    final hasAssetImage = assetPath.startsWith('assets/');
+
     return Container(
       height: height,
       width: double.infinity,
@@ -47,54 +36,30 @@ class DesignArtwork extends StatelessWidget {
         ),
       ),
       child: Stack(
+        fit: StackFit.expand,
         children: [
-          // Subtle decorative gold rings
-          Positioned(
-            right: -24,
-            top: -24,
-            child: Container(
-              width: 110,
-              height: 110,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppTheme.lightGold.withOpacity(0.22),
-                  width: 2,
-                ),
+          if (hasAssetImage)
+            Image.asset(
+              assetPath,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => _FallbackIcon(
+                category: design.category,
+                height: height,
               ),
-            ),
-          ),
-          Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withOpacity(0.1),
-                    border: Border.all(
-                      color: AppTheme.lightGold.withOpacity(0.6),
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Icon(
-                    _iconForCategory(design.category),
-                    size: height * 0.34,
-                    color: AppTheme.lightGold,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  design.category.toUpperCase(),
-                  style: TextStyle(
-                    color: AppTheme.lightGold.withOpacity(0.9),
-                    fontSize: 10.5,
-                    letterSpacing: 1.6,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+            )
+          else
+            _FallbackIcon(category: design.category, height: height),
+          // Subtle bottom vignette for legibility
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Colors.transparent,
+                  Colors.black.withOpacity(0.35),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
             ),
           ),
           if (showCodeBadge)
@@ -104,7 +69,7 @@ class DesignArtwork extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.55),
+                  color: Colors.black.withOpacity(0.62),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: AppTheme.lightGold.withOpacity(0.5)),
                 ),
@@ -138,6 +103,38 @@ class DesignArtwork extends StatelessWidget {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FallbackIcon extends StatelessWidget {
+  final String category;
+  final double height;
+  const _FallbackIcon({required this.category, required this.height});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.checkroom_rounded,
+            size: height * 0.34,
+            color: AppTheme.lightGold,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            category.toUpperCase(),
+            style: TextStyle(
+              color: AppTheme.lightGold.withOpacity(0.9),
+              fontSize: 10.5,
+              letterSpacing: 1.6,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ],
       ),
     );

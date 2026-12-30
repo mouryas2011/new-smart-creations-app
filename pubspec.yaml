@@ -1,7 +1,7 @@
 name: new_smart_creations
 description: "New Smart Creations (By Komal Ashish) - Luxury Fashion Designing, Custom Stitching & Online Dress Orders"
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+2
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -17,12 +17,32 @@ dependencies:
   image_picker: ^1.1.2
   shared_preferences: ^2.3.2
   url_launcher: ^6.3.1
+  video_player: ^2.9.2
   intl: any
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.3
+  flutter_native_splash: ^2.4.4
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/images/nsc_logo.png"
+  adaptive_icon_background: "#881337"
+  adaptive_icon_foreground: "assets/images/nsc_logo.png"
+
+flutter_native_splash:
+  color: "#881337"
+  image: "assets/images/nsc_logo.png"
+  android_12:
+    color: "#881337"
+    image: "assets/images/nsc_logo.png"
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/videos/
