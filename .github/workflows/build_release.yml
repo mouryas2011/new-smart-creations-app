@@ -1,0 +1,67 @@
+name: Build & Release New Smart Creations APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build_android:
+    name: Build Android APK & Publish Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter (Stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Generate Android Gradle Wrapper & Platform Scaffold
+        run: flutter create --org com.newsmartcreations --project-name new_smart_creations --platforms android .
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Run Static Analysis
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run Unit Tests
+        run: flutter test
+
+      - name: Build Release APK
+        run: flutter build apk --release
+
+      - name: Rename APK for Distribution
+        run: cp build/app/outputs/flutter-apk/app-release.apk NewSmartCreations-v1.0.0.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NewSmartCreations-APK
+          path: NewSmartCreations-v1.0.0.apk
+
+      - name: Create GitHub Release with Downloadable APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: "New Smart Creations v1.0.${{ github.run_number }}"
+          body: |
+            Automated Android APK build for **New Smart Creations (By Komal Ashish)**.
+            
+            ### Download & Install
+            Download `NewSmartCreations-v1.0.0.apk` from the Assets below and install on any Android device.
+          files: NewSmartCreations-v1.0.0.apk
+          generate_release_notes: true
